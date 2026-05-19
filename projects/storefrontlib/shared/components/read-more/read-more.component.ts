@@ -33,15 +33,22 @@ export class ReadMoreComponent implements OnChanges {
   @Input() readLessI18nKey?: string | Translatable = 'common.readLess';
   // Text length that, when exceeded, triggers truncation and adds a Read More link.
   @Input() maxLength = 300;
-  // Text to be rendered (decorated with Read More/Read Less links)
-  @Input() text: string | undefined = '';
+  /**
+   * Text to be rendered (decorated with Read More/Read Less links).
+   *
+   * The component expects a plain string, not an HTML string. If an HTML
+   * string needs to be passed, it should first be processed with the
+   * `stripHtml` pipe to ensure the truncation length and rendering behave
+   * correctly.
+   */
+  @Input() text?: string = '';
 
   showReadMore: boolean = false;
   isCollapsed: boolean = true;
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['text']?.currentValue?.length > this.maxLength) {
-      this.showReadMore = true;
-    }
+    this.showReadMore =
+      (changes['text']?.currentValue?.length ?? 0) > this.maxLength;
+    this.isCollapsed = true;
   }
 }
