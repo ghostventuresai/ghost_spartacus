@@ -8,6 +8,7 @@ import { Directive, HostBinding, HostListener, inject } from '@angular/core';
 import { FeatureConfigService } from '@spartacus/core';
 import { BaseFocusDirective } from '../base/base-focus.directive';
 import { VisibleFocusConfig } from '../keyboard-focus.model';
+import { KeyboardFocusService } from '../services/keyboard-focus.service';
 
 /**
  * Directive implementation that adds a CSS class to the host element
@@ -28,6 +29,7 @@ export class VisibleFocusDirective extends BaseFocusDirective {
   };
 
   private featureConfigService = inject(FeatureConfigService);
+  private keyboardFocusService = inject(KeyboardFocusService);
 
   // @Input('cxVisibleFocus')
   protected config: VisibleFocusConfig;
@@ -38,12 +40,14 @@ export class VisibleFocusDirective extends BaseFocusDirective {
   @HostListener('mousedown') handleMousedown() {
     if (this.shouldFocusVisible) {
       this.mouseFocus = true;
+      this.keyboardFocusService.setMouseFocus(true);
     }
   }
 
   @HostListener('keydown', ['$event']) handleKeydown(event: KeyboardEvent) {
     if (this.shouldFocusVisible) {
       this.mouseFocus = !this.isNavigating(event);
+      this.keyboardFocusService.setMouseFocus(!this.isNavigating(event));
     }
   }
 

@@ -5,7 +5,12 @@
  */
 
 import { AsyncPipe, NgFor, NgIf } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+} from '@angular/core';
 import {
   FormsModule,
   ReactiveFormsModule,
@@ -22,7 +27,9 @@ import {
   TranslatePipe,
 } from '@spartacus/core';
 import {
+  FocusDirective,
   InnerComponentsHostDirective,
+  KeyboardFocusService,
   OutletDirective,
   SpinnerComponent,
 } from '@spartacus/storefront';
@@ -52,9 +59,12 @@ import { CheckoutStepService } from '../services/checkout-step.service';
     InnerComponentsHostDirective,
     AsyncPipe,
     TranslatePipe,
+    FocusDirective,
   ],
 })
 export class CheckoutDeliveryModeComponent {
+  private keyboardFocusService = inject(KeyboardFocusService);
+
   protected globalMessageService = inject(GlobalMessageService);
   protected busy$ = new BehaviorSubject(false);
   protected readonly isSetDeliveryModeHttpErrorSub = new BehaviorSubject(false);
@@ -122,8 +132,17 @@ export class CheckoutDeliveryModeComponent {
     protected checkoutStepService: CheckoutStepService,
     protected checkoutDeliveryModesFacade: CheckoutDeliveryModesFacade,
     protected activeCartFacade: ActiveCartFacade
-  ) {}
-
+  ) {
+    afterNextRender({
+      read: () => {
+        const isKeyboardFocus = !this.keyboardFocusService.isMouseFocus();
+        const currentModeId = this.mode.get('deliveryModeId')?.value;
+        if (isKeyboardFocus && currentModeId) {
+          document.getElementById(`deliveryMode-${currentModeId}`)?.focus();
+        }
+      },
+    });
+  }
   changeMode(code: string | undefined, event?: Event): void {
     if (!code) {
       return;
