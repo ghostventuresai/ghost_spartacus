@@ -11,7 +11,7 @@ import { LockFocusService } from '../lock/lock-focus.service';
   providedIn: 'root',
 })
 export class KeyboardFocusService extends LockFocusService {
-  private _isMouseFocus = signal(true);
+  protected _isMouseFocus = signal(true);
 
   public setMouseFocus(value: boolean) {
     this._isMouseFocus.set(value);

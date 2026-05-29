@@ -19,6 +19,7 @@ import {
 import { CheckoutDeliveryModesFacade } from '@spartacus/checkout/base/root';
 import {
   CxDatePipe,
+  FeatureConfigService,
   FeatureDirective,
   GlobalMessageService,
   GlobalMessageType,
@@ -137,6 +138,11 @@ class MockKeyboardFocusService {
   isMouseFocus = jasmine.createSpy('isMouseFocus').and.returnValue(false);
 }
 
+class MockFeatureConfigService {
+  isEnabled = (toggle: string) =>
+    toggle === 'a11yDeliveryModeFocusPreservation';
+}
+
 @Directive({ selector: '[cxFocus]' })
 class MockFocusDirective {
   @Input() cxFocus: FocusConfig | undefined;
@@ -174,6 +180,10 @@ describe('CheckoutDeliveryModeComponent', () => {
         {
           provide: KeyboardFocusService,
           useClass: MockKeyboardFocusService,
+        },
+        {
+          provide: FeatureConfigService,
+          useClass: MockFeatureConfigService,
         },
       ],
     })

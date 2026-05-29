@@ -40,14 +40,22 @@ export class VisibleFocusDirective extends BaseFocusDirective {
   @HostListener('mousedown') handleMousedown() {
     if (this.shouldFocusVisible) {
       this.mouseFocus = true;
-      this.keyboardFocusService.setMouseFocus(true);
+      if (
+        this.featureConfigService.isEnabled('a11yDeliveryModeFocusPreservation')
+      ) {
+        this.keyboardFocusService.setMouseFocus(true);
+      }
     }
   }
 
   @HostListener('keydown', ['$event']) handleKeydown(event: KeyboardEvent) {
     if (this.shouldFocusVisible) {
       this.mouseFocus = !this.isNavigating(event);
-      this.keyboardFocusService.setMouseFocus(!this.isNavigating(event));
+      if (
+        this.featureConfigService.isEnabled('a11yDeliveryModeFocusPreservation')
+      ) {
+        this.keyboardFocusService.setMouseFocus(!this.isNavigating(event));
+      }
     }
   }
 

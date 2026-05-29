@@ -22,6 +22,7 @@ import { ActivatedRoute } from '@angular/router';
 import { ActiveCartFacade, CartOutlets } from '@spartacus/cart/base/root';
 import { CheckoutDeliveryModesFacade } from '@spartacus/checkout/base/root';
 import {
+  FeatureConfigService,
   GlobalMessageService,
   GlobalMessageType,
   TranslatePipe,
@@ -64,6 +65,10 @@ import { CheckoutStepService } from '../services/checkout-step.service';
 })
 export class CheckoutDeliveryModeComponent {
   private keyboardFocusService = inject(KeyboardFocusService);
+  private featureConfigService = inject(FeatureConfigService);
+
+  protected readonly isDeliveryModeFocusPreservationEnabled =
+    this.featureConfigService.isEnabled('a11yDeliveryModeFocusPreservation');
 
   protected globalMessageService = inject(GlobalMessageService);
   protected busy$ = new BehaviorSubject(false);
@@ -133,15 +138,17 @@ export class CheckoutDeliveryModeComponent {
     protected checkoutDeliveryModesFacade: CheckoutDeliveryModesFacade,
     protected activeCartFacade: ActiveCartFacade
   ) {
-    afterNextRender({
-      read: () => {
-        const isKeyboardFocus = !this.keyboardFocusService.isMouseFocus();
-        const currentModeId = this.mode.get('deliveryModeId')?.value;
-        if (isKeyboardFocus && currentModeId) {
-          document.getElementById(`deliveryMode-${currentModeId}`)?.focus();
-        }
-      },
-    });
+    if (this.isDeliveryModeFocusPreservationEnabled) {
+      afterNextRender({
+        read: () => {
+          const isKeyboardFocus = !this.keyboardFocusService.isMouseFocus();
+          const currentModeId = this.mode.get('deliveryModeId')?.value;
+          if (isKeyboardFocus && currentModeId) {
+            document.getElementById(`deliveryMode-${currentModeId}`)?.focus();
+          }
+        },
+      });
+    }
   }
   changeMode(code: string | undefined, event?: Event): void {
     if (!code) {
@@ -154,6 +161,9 @@ export class CheckoutDeliveryModeComponent {
       error: () => this.onError(),
     });
 
+    if (!this.isDeliveryModeFocusPreservationEnabled) {
+      return;
+    }
     const isTriggeredByKeyboard = (<MouseEvent>event)?.screenX === 0;
     if (isTriggeredByKeyboard) {
       this.restoreFocus(lastFocusedId, code);
