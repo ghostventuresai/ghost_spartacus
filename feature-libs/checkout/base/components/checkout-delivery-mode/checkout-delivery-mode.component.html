@@ -1,5 +1,12 @@
 <section [attr.aria-label]="'checkoutProgress.deliveryMode' | cxTranslate">
-  <fieldset role="radiogroup">
+  <fieldset
+    role="radiogroup"
+    [cxFocus]="
+      isDeliveryModeFocusPreservationEnabled
+        ? { autofocus: true, refreshFocus: isUpdating$ | async }
+        : {}
+    "
+  >
     <legend class="cx-checkout-title d-none d-lg-block d-xl-block">
       {{ 'checkoutMode.deliveryOptions' | cxTranslate }}
     </legend>
@@ -21,6 +28,9 @@
             [value]="mode.code"
             formControlName="deliveryModeId"
             id="deliveryMode-{{ mode.code }}"
+            [cxFocus]="
+              isDeliveryModeFocusPreservationEnabled ? { key: mode.code } : {}
+            "
             [attr.aria-label]="
               mode.name +
               ' ' +

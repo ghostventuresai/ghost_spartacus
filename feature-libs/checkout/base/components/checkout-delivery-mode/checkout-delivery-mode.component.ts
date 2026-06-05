@@ -5,7 +5,12 @@
  */
 
 import { AsyncPipe, NgFor, NgIf } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+} from '@angular/core';
 import {
   FormsModule,
   ReactiveFormsModule,
@@ -17,12 +22,15 @@ import { ActivatedRoute } from '@angular/router';
 import { ActiveCartFacade, CartOutlets } from '@spartacus/cart/base/root';
 import { CheckoutDeliveryModesFacade } from '@spartacus/checkout/base/root';
 import {
+  FeatureConfigService,
   GlobalMessageService,
   GlobalMessageType,
   TranslatePipe,
 } from '@spartacus/core';
 import {
+  FocusDirective,
   InnerComponentsHostDirective,
+  KeyboardFocusService,
   OutletDirective,
   SpinnerComponent,
 } from '@spartacus/storefront';
@@ -52,9 +60,16 @@ import { CheckoutStepService } from '../services/checkout-step.service';
     InnerComponentsHostDirective,
     AsyncPipe,
     TranslatePipe,
+    FocusDirective,
   ],
 })
 export class CheckoutDeliveryModeComponent {
+  private keyboardFocusService = inject(KeyboardFocusService);
+  private featureConfigService = inject(FeatureConfigService);
+
+  protected readonly isDeliveryModeFocusPreservationEnabled =
+    this.featureConfigService.isEnabled('a11yDeliveryModeFocusPreservation');
+
   protected globalMessageService = inject(GlobalMessageService);
   protected busy$ = new BehaviorSubject(false);
   protected readonly isSetDeliveryModeHttpErrorSub = new BehaviorSubject(false);
@@ -122,8 +137,19 @@ export class CheckoutDeliveryModeComponent {
     protected checkoutStepService: CheckoutStepService,
     protected checkoutDeliveryModesFacade: CheckoutDeliveryModesFacade,
     protected activeCartFacade: ActiveCartFacade
-  ) {}
-
+  ) {
+    if (this.isDeliveryModeFocusPreservationEnabled) {
+      afterNextRender({
+        read: () => {
+          const isKeyboardFocus = !this.keyboardFocusService.isMouseFocus();
+          const currentModeId = this.mode.get('deliveryModeId')?.value;
+          if (isKeyboardFocus && currentModeId) {
+            document.getElementById(`deliveryMode-${currentModeId}`)?.focus();
+          }
+        },
+      });
+    }
+  }
   changeMode(code: string | undefined, event?: Event): void {
     if (!code) {
       return;
@@ -135,6 +161,9 @@ export class CheckoutDeliveryModeComponent {
       error: () => this.onError(),
     });
 
+    if (!this.isDeliveryModeFocusPreservationEnabled) {
+      return;
+    }
     const isTriggeredByKeyboard = (<MouseEvent>event)?.screenX === 0;
     if (isTriggeredByKeyboard) {
       this.restoreFocus(lastFocusedId, code);
