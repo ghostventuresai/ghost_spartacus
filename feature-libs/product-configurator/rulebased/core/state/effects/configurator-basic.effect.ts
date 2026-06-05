@@ -306,7 +306,7 @@ export class ConfiguratorBasicEffects {
           return this.store.pipe(
             select(ConfiguratorSelectors.hasPendingChanges(payload.owner.key)),
             take(1),
-            filter((hasPendingChanges) => hasPendingChanges === false),
+            filter((hasPendingChanges) => !hasPendingChanges),
             switchMap(() =>
               this.store.pipe(
                 select(
@@ -314,8 +314,14 @@ export class ConfiguratorBasicEffects {
                 ),
                 take(1),
                 map((currentGroupId) => {
-                  // Group ids of conflict groups (Configurator.GroupType.CONFLICT_GROUP) always start with 'CONFLICT'
+                  const applicableCurrentGroupId =
+                    currentGroupId &&
+                    !currentGroupId.startsWith(Configurator.ConflictIdPrefix)
+                      ? currentGroupId
+                      : undefined;
+
                   const groupIdFromPayload =
+                    applicableCurrentGroupId ??
                     this.configuratorBasicEffectService.getFirstGroupWithAttributes(
                       payload,
                       payload.interactionState.isConflictResolutionMode
@@ -326,11 +332,11 @@ export class ConfiguratorBasicEffects {
                       this.configuratorGroupUtilsService.getGroupById(
                         payload.groups,
                         groupIdFromPayload
-                      ),
-                      undefined
+                      )
                     );
+
                   return {
-                    currentGroupId,
+                    applicableCurrentGroupId,
                     groupIdFromPayload,
                     parentGroupFromPayload,
                   };
@@ -351,7 +357,7 @@ export class ConfiguratorBasicEffects {
                     });
                   const searchVariantsAction =
                     new ConfiguratorActions.SearchVariants(payload);
-                  return container.currentGroupId ===
+                  return container.applicableCurrentGroupId ===
                     container.groupIdFromPayload
                     ? [
                         updateFinalizeSuccessAction,
@@ -392,7 +398,7 @@ export class ConfiguratorBasicEffects {
               )
             ),
             take(1),
-            filter((hasPendingChanges) => hasPendingChanges === false),
+            filter((hasPendingChanges) => !hasPendingChanges),
             map(
               () =>
                 new ConfiguratorActions.UpdateConfigurationFinalizeFail(
@@ -442,7 +448,7 @@ export class ConfiguratorBasicEffects {
             )
           ),
           take(1),
-          filter((hasPendingChanges) => hasPendingChanges === false),
+          filter((hasPendingChanges) => !hasPendingChanges),
           switchMap(() => {
             return this.configuratorCommonsConnector
               .readConfiguration(
